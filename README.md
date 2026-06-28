@@ -45,9 +45,15 @@ behaviour:
    `03_UI_WEBCOMPONENT.md`). The view now builds with `this.innerHTML`; the
    `:host` rule became a `pro54-patch-view` rule and `html, body { overflow: hidden }`
    was added.
-5. **CSS `zoom` instead of `transform: scale()`.** The dev-kit's Amorph-safe scaling
-   method (`07_SCALING.md`) — `transform: scale()` misplaces fixed overlays in Amorph
-   WebViews.
+5. **Dynamic CSS `zoom` instead of static `transform: scale()`.** The dev-kit's
+   field-tested Amorph scaling recipe (`07_SCALING.md`): the 762×358 chassis is scaled
+   with CSS `zoom` computed in JS to fit the window, the host element is sized from
+   `innerWidth/innerHeight`, and the host's effective render scale (`eff` ≈ 0.9, which
+   Amorph applies invisibly) is **measured live and compensated** — driven on
+   `resize` + a 250 ms timer + a `ResizeObserver` on `<html>`. The original static
+   `transform: scale(1.5)` clipped the panel and never adapted to the real WebView
+   size. Host-wrapper scrollbars are killed (CSS + a walk-up that forces
+   `overflow:hidden`).
 6. **Keyboard fallback.** Uses `patchConnection.utilities.PianoKeyboard` when the host
    provides it (it does in Cmajor/Amorph), and falls back to a built-in on-screen
    keyboard otherwise — so the panel is always playable.

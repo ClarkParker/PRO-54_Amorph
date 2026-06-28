@@ -1542,6 +1542,51 @@ class Pro54PatchView extends HTMLElement
         return this.querySelector ("#" + ((window.CSS && CSS.escape) ? CSS.escape (id) : id));
     }
 
+    connectedCallback()
+    {
+        this._chassis = this.__getById ("main");
+        this._scaleFn = () => this._doScale();
+        this._doScale();
+        window.addEventListener ("resize", this._scaleFn);
+        this._scaleTimer = setInterval (this._scaleFn, 250);   // catches host-zoom changes w/o a resize event
+
+        // force overflow hidden on every host wrapper up to <body> (kills Amorph scrollbars)
+        let p = this.parentElement;
+        while (p && p !== document.body) { p.style.overflow = "hidden"; p.style.margin = "0"; p.style.padding = "0"; p = p.parentElement; }
+
+        if (typeof ResizeObserver !== "undefined")
+        {
+            this._ro = new ResizeObserver (this._scaleFn);
+            this._ro.observe (document.documentElement);       // observe <html>, NOT this (we mutate this' size)
+        }
+        setTimeout (this._scaleFn, 0);
+    }
+
+    disconnectedCallback()
+    {
+        if (this._scaleFn) window.removeEventListener ("resize", this._scaleFn);
+        if (this._scaleTimer) clearInterval (this._scaleTimer);
+        this._ro?.disconnect();
+        if (window.__amorphProcessMidi) delete window.__amorphProcessMidi;
+    }
+
+    // Fixed 762x358 chassis scaled to fit the window. Probes the host's effective
+    // render scale (Amorph renders the root at ~0.9) and compensates — dev-kit 07_SCALING.
+    _doScale()
+    {
+        const CHASSIS_W = 762, CHASSIS_H = 358;
+        const w = window.innerWidth, h = window.innerHeight, hs = this.style;
+        hs.display = "flex"; hs.alignItems = "center"; hs.justifyContent = "center";
+        hs.overflow = "hidden"; hs.boxSizing = "border-box";
+        hs.width = w + "px"; hs.height = h + "px";                       // probe
+        let eff = this.getBoundingClientRect().width / w;               // ~0.90 at host-zoom 100%
+        if (! isFinite (eff) || eff < 0.3 || eff > 3) eff = 1;
+        hs.width = (w / eff) + "px"; hs.height = (h / eff) + "px";       // compensate host transform
+        let z = Math.min (w / CHASSIS_W, h / CHASSIS_H) / eff;          // and the chassis zoom
+        z = Math.round (Math.max (0.4, Math.min (2.5, z)) * 20) / 20;   // raster to 0.05 -> no subpixel blur
+        if (this._chassis) this._chassis.style.zoom = z;
+    }
+
     getScaleFactorLimits()
     {
         return { minScale: 0.50,
@@ -1585,13 +1630,19 @@ class Pro54PatchView extends HTMLElement
 html, body {
   margin: 0;
   overflow: hidden;
+  background: #000;
 }
 
+/* kill host-wrapper scrollbars Amorph inserts between body and our element */
+::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+* { scrollbar-width: none; }
+
 pro54-patch-view {
-  display: block;
-  background-color: black;
-  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
+  background: #000;
 }
 
 #main {
@@ -1599,7 +1650,7 @@ pro54-patch-view {
   background-image: url(${resolveAsset ("./gui/assets/background.png")});
   width: 762px;
   height: 358px;
-  zoom: 1.5;
+  /* chassis zoom is applied dynamically in _doScale() */
 }
 
 .control {
@@ -1917,11 +1968,6 @@ pro54-patch-view {
         return newLocal;
     }
 }
-
-Pro54PatchView.prototype.disconnectedCallback = function ()
-{
-    if (window.__amorphProcessMidi) delete window.__amorphProcessMidi;
-};
 
 registerCustomElement ("pro54-black-knob", Pro54BlackKnob);
 registerCustomElement ("pro54-metal-knob", Pro54MetalKnob);
