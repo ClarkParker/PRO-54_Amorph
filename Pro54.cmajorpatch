@@ -1,0 +1,29 @@
+{
+    "CmajorVersion":    1,
+    "ID":               "dev.amorph.examples.pro54",
+    "version":          "1.0",
+    "name":             "Pro54",
+    "description":      "A faithful Cmajor port of the classic Native Instruments Pro-53 synth — adapted for Amorph (single-file UI, all 73 parameters).",
+    "category":         "instrument",
+    "manufacturer":     "Amorph Dev Kit",
+    "URL":              "https://github.com/cmajor-lang/cmajor/tree/main/examples/patches/Pro54",
+    "isInstrument":     true,
+    "icon":             "icon.png",
+
+    "plugin":
+    {
+        "manufacturerCode":  "Cmaj",
+        "pluginCode":        "Pr54",
+        "thumbnail":         "thumbnail.png"
+    },
+
+    "source":           "Pro54.cmajor",
+
+    "view":
+    {
+        "src": "Pro54UI.js",
+        "width": 1143,
+        "height": 537,
+        "resizable": true
+    }
+}
